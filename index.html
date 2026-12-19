@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dhoop · Winter sun planner</title>
+    <style>
+      /* styles */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="logo">
+          <svg width="41" height="36" viewBox="0 0 41 36" aria-hidden="true">
+            <g stroke="#e96927" fill="none" stroke-width="3" stroke-linecap="round">
+              <path d="M3 25H38M10 31H31M20 3v5M6 10l4 4M35 10l-4 4M2 18l3 1M39 18l-3 1" />
+              <path d="M11 24a9.5 9.5 0 0 1 19 0" fill="#ffba28" />
+            </g></svg
+          >Dhoop
+        </div>
+        <nav>
+          <button id="planner" class="active">Planner</button><button id="editor">Map editor</button>
+        </nav>
+        <button id="help">How it works <b>?</b></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <h1 id="title">Find a sunny seat.</h1>
+          <span id="subtitle">See where the shadows will fall during your break.</span>
+        </div>
+        <div class="fields">
+          <label>Sun position<select id="city" aria-label="City"></select></label
+          ><label
+            >Date<input type="date" id="date" min="2000-01-01" max="2099-12-31" value="2026-12-20"
+          /></label>
+        </div>
+      </section>
+      <section class="controls">
+        <label
+          >Start · IST<input type="time" id="time" min="08:00" max="16:15" step="300" value="10:30"
+        /></label>
+        <label
+          >Break length<select id="duration">
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option selected value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+          </select></label
+        >
+        <label
+          >Campus access<select id="access">
+            <option>Resident</option>
+            <option>Visitor</option>
+          </select></label
+        >
+        <label class="toggle"><input id="step" type="checkbox" />Step-free only</label>
+        <label
+          class="toggle"
+          title="Test whether each seat stays sunny if every building is two metres taller."
+          ><input id="extra" type="checkbox" />Add 2 m to heights</label
+        >
+      </section>
+      <div class="layout">
+        <article class="canvas">
+          <div class="mapbar">
+            <strong id="siteName">Sample courtyard</strong><span id="angle"></span>
+          </div>
+          <div id="map"></div>
+          <div class="legend">
+            <span><i></i>Sun</span><span><i></i>Shadow</span><span><i></i>Building</span
+            ><small id="note">120 × 76 m</small>
+          </div>
+          <div class="scrub">
+            <button id="play" aria-label="Play daylight animation">▶</button>
+            <div>
+              <input
+                type="range"
+                id="timeline"
+                min="480"
+                max="975"
+                step="5"
+                value="630"
+                aria-label="Break start in IST"
+              />
+              <div class="ticks"><span>08:00</span><span id="mid"></span><span id="last"></span></div>
+            </div>
+            <output id="now">10:30</output>
+          </div>
+        </article>
+        <aside id="panel"></aside>
+      </div>
+      <footer>
+        <span>Clear-sky estimate · Clouds, trees and terrain excluded</span
+        ><button id="audit">AWS Cedar · Loading…</button>
+      </footer>
+      <p id="error" role="alert"></p>
+    </main>
+    <dialog id="dialog">
+      <button id="close" aria-label="Close">×</button>
+      <div id="details"></div>
+      <details id="licenses">
+        <summary>Third-party licenses</summary>
+        <pre><!-- notices --></pre>
+      </details>
+    </dialog>
+    <script>
+      /* entry */
+    </script>
+  </body>
+</html>
