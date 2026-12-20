@@ -100,7 +100,7 @@ export function map(site, p, q, decor = true, focus = null, edit = false) {
  ${box(-35, -35, 1270, 830, '#f5e9c6')}
  <g clip-path="url(#edge)">${box(0, 0, 1200, 760, '#dfdf9e')}${decor ? garden : ''}
  <g fill="#293853" opacity=".48">${p.light.elevation <= 0 ? box(0, 0, 1200, 760, '#293853') : site.buildings.map((b) => shadow(b, p.light, q.extra)).join('')}</g>
- ${site.buildings.map(roof).join('')}${edit ? box(0, 0, 1200, 760, 'url(#grid)') : ''}
+ ${q.overlay || ''}${site.buildings.map(roof).join('')}${edit ? box(0, 0, 1200, 760, 'url(#grid)') : ''}
  </g>${pins}
  <g transform="translate(1173,43)"><circle r="36" fill="#fffaf0" stroke="#bfb99e"/><path d="M0 -7L-11 20L0 14L11 20Z" fill="#173832"/><text text-anchor="middle" y="-12" font-size="18" font-weight="800" fill="#173832">N</text></g>
  <path d="M2 774v9h100v-9" fill="none" stroke="#27362a" stroke-width="3"/><text x="115" y="788" font-size="19" font-weight="700" fill="#384639">10 m</text></svg>`

@@ -20,7 +20,8 @@
           >Dhoop
         </div>
         <nav>
-          <button id="planner" class="active">Planner</button><button id="editor">Map editor</button>
+          <button id="planner" class="active">Planner</button
+          ><button id="editor">Map editor</button>
         </nav>
         <button id="help">How it works <b>?</b></button>
       </div>
@@ -64,12 +65,64 @@
           ><input id="extra" type="checkbox" />Add 2 m to heights</label
         >
       </section>
+      <section id="winter">
+        <div class="wintertools">
+          <button class="outline" id="demo">Try the 13:15 break</button>
+          <label class="toggle"><input type="checkbox" id="heat" />Sun map</label>
+          <label class="toggle"
+            >Move time
+            <select id="gap">
+              <option value="0">Stay put</option>
+              <option value="1">1 min</option>
+              <option value="2" selected>2 min</option>
+              <option value="3">3 min</option>
+              <option value="4">4 min</option>
+              <option value="5">5 min</option>
+              <option value="6">6 min</option>
+              <option value="7">7 min</option>
+              <option value="8">8 min</option>
+              <option value="9">9 min</option>
+              <option value="10">10 min</option>
+              <option value="11">11 min</option>
+              <option value="12">12 min</option>
+              <option value="13">13 min</option>
+              <option value="14">14 min</option>
+              <option value="15">15 min</option>
+              <option value="16">16 min</option>
+              <option value="17">17 min</option>
+              <option value="18">18 min</option>
+              <option value="19">19 min</option>
+              <option value="20">20 min</option>
+              <option value="21">21 min</option>
+              <option value="22">22 min</option>
+              <option value="23">23 min</option>
+              <option value="24">24 min</option>
+              <option value="25">25 min</option>
+            </select></label
+          >
+          <button
+            class="outline"
+            id="fetch"
+            title="Send selected coordinates and date to Open-Meteo"
+          >
+            Check forecast ↗
+          </button>
+          <button class="outline" id="fog">Try sample fog</button>
+          <button id="clearwx" hidden>Clear weather</button>
+        </div>
+        <div id="wx" role="status"></div>
+        <div id="journey"></div>
+      </section>
       <div class="layout">
         <article class="canvas">
           <div class="mapbar">
             <strong id="siteName">Sample courtyard</strong><span id="angle"></span>
           </div>
           <div id="map"></div>
+          <div id="key" hidden>
+            Break sunlight · 4 m grid · blue 0% / grey under half / pale gold at least half / orange
+            100% · access checked at seats only
+          </div>
           <div class="legend">
             <span><i></i>Sun</span><span><i></i>Shadow</span><span><i></i>Building</span
             ><small id="note">120 × 76 m</small>
@@ -86,7 +139,9 @@
                 value="630"
                 aria-label="Break start in IST"
               />
-              <div class="ticks"><span>08:00</span><span id="mid"></span><span id="last"></span></div>
+              <div class="ticks">
+                <span>08:00</span><span id="mid"></span><span id="last"></span>
+              </div>
             </div>
             <output id="now">10:30</output>
           </div>

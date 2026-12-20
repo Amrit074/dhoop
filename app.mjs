@@ -3,6 +3,11 @@ import { initSync, isAuthorized, getCedarVersion } from '@cedar-policy/cedar-was
 import bytes from '@cedar-policy/cedar-wasm/web/cedar_wasm_bg.wasm'
 import { sample, cities, plan, clock, policies, why, validate } from './model.mjs'
 import { esc, map } from './map.mjs'
+import { winterPlan, heat, exampleWeather, parseForecast, forecastURL } from './winter.mjs'
+let wx = null,
+  source = '',
+  stamp = '',
+  request = 0
 const $ = (id) => document.getElementById(id)
 const set = (id, html) => ($(id).innerHTML = html)
 const minutes = (t) => +t.slice(0, 2) * 60 + +t.slice(3)
@@ -29,8 +34,10 @@ function download(data, name, type) {
 }
 function calendar() {
   const stamp = (m) =>
-    new Date(Date.parse(q.date) + (m - 330) * 60000).toISOString().replace(/[-:]/g, '').slice(0, 15) +
-    'Z'
+    new Date(Date.parse(q.date) + (m - 330) * 60000)
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .slice(0, 15) + 'Z'
   const clean = p.best.name.replace(/[\r\n]/g, ' ').replace(/[\\,;]/g, '\\$&')
   download(
     [
@@ -44,7 +51,7 @@ function calendar() {
       'DTEND:' + stamp(q.start + q.duration),
       'SUMMARY:Sun break at ' + clean,
       'DESCRIPTION:Clear-sky estimate. ' +
-        (site === sample ? 'Sample map. ' : '') +
+        (site.buildings === sample.buildings ? 'Sample map. ' : '') +
         'Check local conditions.',
       'END:VEVENT',
       'END:VCALENDAR',
@@ -64,7 +71,7 @@ function render() {
   $('last').textContent = clock(end)
   $('mid').textContent = clock(Math.round((480 + end) / 2))
   q = {
-    coords: cities[$('city').value],
+    coords: site.coords || cities[$('city').value],
     date: $('date').value,
     start,
     duration,
@@ -73,8 +80,22 @@ function render() {
     extra: $('extra').checked ? 2 : 0,
   }
   p = plan({ isAuthorized }, site, q)
+  $('city').disabled = !!site.coords
+  $('city').parentElement.firstChild.textContent = site.coords
+    ? 'Campus · ' + site.coords.map((n) => n.toFixed(3)).join(', ')
+    : 'Sun position'
+  $('city').hidden = !!site.coords
+  $('winter').hidden = editing
+  $('key').hidden = editing || !$('heat').checked
+  $('key').nextElementSibling.style.display = $('key').hidden ? '' : 'none'
+  if (!$('key').hidden) q.overlay = heat(site, q)
+  if (!editing) winter()
+
   $('angle').textContent = Math.round(p.light.elevation) + '° solar elevation'
-  $('siteName').textContent = site === sample ? 'Sample courtyard' : 'My courtyard'
+  $('siteName').textContent =
+    site === sample || site.buildings === sample.buildings
+      ? 'Sample courtyard' + (site.coords ? ' · ' + site.coords.join(', ') : '')
+      : 'My courtyard' + (site.coords ? ' · ' + site.coords.join(', ') : '')
   set('map', map(site, p, q, site === sample, null, editing))
   $('audit').textContent =
     'AWS Cedar · ' +
@@ -101,15 +122,22 @@ function render() {
       : ''
   set(
     'panel',
-    `<section class="pick"><span class="eyebrow">${label}${b ? ' &nbsp; / &nbsp; ' + letter(b.i) : ''}</span><h2>${heading}</h2><p>${line}<br>${hint}</p>
-   ${p.later ? `<button id="later" class="primary">Full sun at ${clock(p.later.start)} →</button>` : b?.full ? '<button id="save" class="primary">Add to calendar &nbsp; ↓</button>' : '<button id="reset" class="primary">Try 10:30</button>'}</section>
-  <section class="list"><div class="between"><h3>Compare seats</h3><button id="report">Share card ↗</button></div>${p.rows.map((r) => `<button class="row ${b === r ? 'best' : ''} ${!r.access.allowed ? 'denied' : ''}" data-seat="${r.i}"><span class="badge">${letter(r.i)}</span><span class="data"><span class="name">${esc(r.name)}</span><small>${!r.access.allowed ? reasons(r) : r.full ? 'Full sun' : r.minutes ? 'Partial sun' : 'In shade'}</small></span><span class="percent">${r.access.allowed ? r.minutes + ' min' + strip(r.blocks.slice(start - 480, start - 480 + duration)) : 'Locked'}</span><span class="arrow">›</span></button>`).join('')}</section>`,
+    `<section class="pick"><span class="eyebrow">Clear sky · ${label}${b ? ' &nbsp; / &nbsp; ' + letter(b.i) : ''}</span><h2>${heading}</h2><p>${line}<br>${hint}</p>
+   ${p.later ? `<button id="later" class="primary">Clear sky · Full sun at ${clock(p.later.start)} →</button>` : b?.full ? '<button id="save" class="primary">Add to calendar &nbsp; ↓</button>' : '<button id="reset" class="primary">Try 10:30</button>'}</section>
+  <section class="list"><div class="between"><h3>Clear-sky seats</h3><button id="report">Share card ↗</button></div>${p.rows.map((r) => `<button class="row ${b === r ? 'best' : ''} ${!r.access.allowed ? 'denied' : ''}" data-seat="${r.i}"><span class="badge">${letter(r.i)}</span><span class="data"><span class="name">${esc(r.name)}</span><small>${!r.access.allowed ? reasons(r) : r.full ? 'Full sun' : r.minutes ? 'Partial sun' : 'In shade'}</small></span><span class="percent">${r.access.allowed ? r.minutes + ' min' + strip(r.blocks.slice(start - 480, start - 480 + duration)) : 'Locked'}</span><span class="arrow">›</span></button>`).join('')}</section>`,
   )
   if ($('report'))
     $('report').onclick = () => {
       let trace = false
       function preview() {
-        const svg = card(site, p, q, $('city').value, getCedarVersion(), trace)
+        const svg = card(
+          site,
+          p,
+          { ...q, overlay: '' },
+          site.coords ? 'Campus' : $('city').value,
+          getCedarVersion(),
+          trace,
+        )
         $('dialog').classList.add('report')
         show(
           '<h2>Break card</h2>' +
@@ -170,6 +198,40 @@ function stop() {
   $('play').setAttribute('aria-label', 'Play daylight animation')
 }
 function bind() {
+  $('gap').onchange = $('heat').onchange = () => {
+    stop()
+    render()
+  }
+  $('demo').onclick = () => {
+    stop()
+    if (
+      site !== sample &&
+      !confirm('Load the example? Export your current layout first to keep it.')
+    )
+      return
+    site = sample
+    $('city').value = 'New Delhi'
+    $('date').value = '2026-12-20'
+    $('duration').value = '60'
+    $('access').value = 'Visitor'
+    $('step').checked = true
+    $('gap').value = '2'
+    $('extra').checked = false
+    resetWeather()
+    jump(795)
+  }
+  $('fog').onclick = () => {
+    stop()
+    resetWeather()
+    wx = exampleWeather()
+    source = 'Simulated fog until 11:00 · not a forecast'
+    render()
+  }
+  $('clearwx').onclick = () => {
+    resetWeather()
+    render()
+  }
+  $('fetch').onclick = getWeather
   set(
     'city',
     Object.keys(cities)
@@ -186,9 +248,11 @@ function bind() {
     show(
       `<div class="eyebrow">Dhoop / winter sun planner</div><h2>Where will the sun stay?</h2>
  <p>Choose a city, date and break. Drag the clock to move the shadows. Select a letter to see the seat’s whole day and access decision.</p>
- <p>The default map is fictional. The city sets the sun’s path only. In Map editor, replace the example with your own north-up measurements, then export the map to keep it. Changes live in this tab until exported.</p>
+ <p>The default map is fictional. The city sets the solar position and optional weather location. In Map editor, replace the example with your own north-up measurements, then export the map to keep it. Changes live in this tab until exported.</p>
  <p>Using NOAA solar equations, Dhoop checks the line from each ground point to the sun at the start of every minute. AWS’s open-source Cedar checks hours, residency and step-free access for the whole break. Among allowed seats, most sunny minutes wins. Ties favour a longer continuous stretch from the start, then alphabetical marker.</p>
  <p>Try adding two metres to every height to stress-test rough measurements. Buildings are rectangular. The model omits trees, terrain, clouds, weather and seating capacity. Check access on site. All times use IST.</p>
+ <p>Follow the sun checks two stays of at least ten minutes each. Transfer time is your estimate. A move must beat staying put. Verify the route yourself. The map shows building shade only.</p>
+ <p>Check forecast sends only coordinates and date as query data to Open-Meteo. A favourable hour has under 65% cloud, visibility of at least 1 km and no forecast fog or precipitation codes. This heuristic cannot guarantee sun. Feels-like temperature and wind are area estimates. Clear weather removes the forecast.</p>
  <p>Runs offline. Uses Cedar (Apache 2.0), DM Sans and Fraunces (OFL). Built with OpenAI Codex.</p>`,
       true,
     )
@@ -250,7 +314,7 @@ function editor() {
     'panel',
     `<section class="edit"><h3>120 × 76 m · 10 m grid</h3><p class="hint">Tap the grid to place a seat or building. Select a name to edit its coordinates. Export to save your changes before closing.</p>
  <div class="actions"><button class="outline" id="blank">Clear map</button><button class="outline" id="sample">Load sample</button><button class="outline" id="export">Export</button><button class="outline" id="import">Import</button><input id="file" hidden type="file" accept=".json"></div>
- <button id="done" class="primary">Plan a break →</button>
+ <button class="outline" id="campus">Campus coordinates</button><button id="done" class="primary">Plan a break →</button>
  ${['seats', 'buildings']
    .map(
      (
@@ -260,6 +324,18 @@ function editor() {
    )
    .join('')}</section>`,
   )
+  $('campus').onclick = () => {
+    const [lat, lon] = q.coords
+    show(
+      `<h2>Locate your courtyard</h2><p>India · IST. Enter your measured location. This changes solar position and weather, not the buildings. Clear the example before drawing your own map. Export includes coordinates.</p><form id="place"><label>Latitude<input name="lat" required type="number" step="any" min="6" max="38" value="${lat}"></label><label>Longitude<input name="lon" type="number" step="any" required min="68" max="98" value="${lon}"></label><button class="primary">Apply</button><button type="button" id="unset">Use city</button></form>`,
+    )
+    $('place').onsubmit = (e) => {
+      e.preventDefault()
+      let f = new FormData(e.target)
+      replaceSite({ ...site, coords: [+f.get('lat'), +f.get('lon')] })
+    }
+    $('unset').onclick = () => replaceSite({ ...site, coords: undefined })
+  }
   $('done').onclick = () => mode(false)
   for (const el of document.querySelectorAll('[data-kind]'))
     el.onclick = () => editItem(el.dataset.kind, Number(el.dataset.index))
@@ -269,7 +345,7 @@ function editor() {
         '<h2>Replace this map?</h2><p>Unsaved edits will be lost.</p><button class="primary" id="confirm">Replace map</button>',
       )
       $('confirm').onclick = () =>
-        replaceSite(id === 'sample' ? sample : { seats: [], buildings: [] })
+        replaceSite(id === 'sample' ? sample : { seats: [], buildings: [], coords: site.coords })
     }
   $('export').onclick = () =>
     download(JSON.stringify(site, null, 2), 'courtyard.json', 'application/json')
@@ -361,4 +437,150 @@ try {
 } catch (err) {
   $('error').textContent = 'Planner unavailable. ' + err.message
   console.error(err)
+}
+function resetWeather() {
+  request++
+  wx = null
+  stamp = ''
+  source = ''
+}
+async function getWeather() {
+  stop()
+  if (
+    site.coords &&
+    !confirm('Share these campus coordinates and date with Open-Meteo for this forecast?')
+  )
+    return
+  resetWeather()
+  const id = request
+  source = 'Checking hourly forecast…'
+  render()
+  try {
+    const response = await fetch(forecastURL(q.coords, q.date), {
+      signal: AbortSignal.timeout(9000),
+      referrerPolicy: 'no-referrer',
+    })
+    if (!response.ok) throw Error()
+    const data = await response.json()
+    if (id !== request) return
+    wx = parseForecast(data, q.date)
+    source =
+      'Hourly forecast · fetched ' +
+      new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' }) +
+      ' IST'
+  } catch {
+    if (id !== request) return
+    source =
+      'Forecast unavailable. Check connection or try a date in the next seven days. Clear-sky mode.'
+  }
+  render()
+}
+function winter() {
+  const key = q.date + '/' + q.coords
+  if (stamp && key !== stamp) resetWeather()
+  stamp = key
+  const { start, duration } = q,
+    end = start + duration
+  const gap = +$('gap').value
+  const { move: m, single: s, later: l, base } = winterPlan({ isAuthorized }, p, q, gap, wx)
+  const text = wx ? 'favourable' : 'clear-sky'
+  $('clearwx').hidden = !source
+  let info = source || 'Clear sky · Check forecast sends location and date to Open-Meteo.'
+  if (wx) {
+    for (let h = Math.floor(start / 60); h * 60 < end; h++) {
+      const w = wx[h]
+      info +=
+        '<br>' +
+        clock(h * 60) +
+        ' · ' +
+        w.reason +
+        ' · ' +
+        w.temp +
+        ' °C, feels like ' +
+        w.feels +
+        ' °C · wind ' +
+        w.wind +
+        ' km/h · cloud ' +
+        w.cloud +
+        '% · visibility ' +
+        (w.visibility / 1000).toFixed(1) +
+        ' km'
+    }
+    info +=
+      '<br>Only sun outside cloudy (≥65%), foggy, low visibility or wet hours counts. Area estimate, not guaranteed.'
+    if (!source.startsWith('Simulated'))
+      info +=
+        ' <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a>'
+  }
+  set('wx', info)
+  const name = (r) => letter(r.i) + ' · ' + esc(r.name)
+  const caption = m
+    ? clock(start) +
+      ' ' +
+      name(m.a) +
+      ' &nbsp; → &nbsp; ' +
+      clock(m.t) +
+      ' move &nbsp; → &nbsp; ' +
+      clock(m.arrive) +
+      ' ' +
+      name(m.b) +
+      ' until ' +
+      clock(end)
+    : s && base
+      ? name(s.r) + ' · ' + clock(start) + ' – ' + clock(end)
+      : s
+        ? 'No qualifying sunshine during this break.'
+        : 'No single seat meets your access rules.'
+  const bars = Array.from({ length: duration }, (_, i) => {
+    const t = start + i,
+      r = m ? (t < m.t ? m.a : t < m.arrive ? null : m.b) : s?.r
+    const kind = !r
+      ? m
+        ? 'moving'
+        : 'shade'
+      : r.blocks[t - 480]
+        ? 'shade'
+        : wx && wx[Math.floor(t / 60)].reason !== 'Favourable'
+          ? 'cloud'
+          : 'sun'
+    return '<i class="' + kind + '" title="' + clock(t) + ' ' + kind + '"></i>'
+  }).join('')
+  set(
+    'journey',
+    '<div><small>' +
+      (m
+        ? 'FOLLOW THE SUN · +' + (m.n - base) + ' MIN VS STAYING'
+        : gap
+          ? 'BEST FIXED BREAK'
+          : 'STAY PUT') +
+      '</small><h3>' +
+      (m?.n ?? base) +
+      ' / ' +
+      duration +
+      ' ' +
+      text +
+      ' min</h3>' +
+      caption +
+      '<div class="minutes">' +
+      bars +
+      '</div><small>Gold · sun &nbsp; Grey · shade' +
+      (wx ? ' &nbsp; Blue · weather' : '') +
+      (m ? ' &nbsp; Stripes · move. Check the path.' : '') +
+      '</small></div><div>' +
+      (l
+        ? '<small>FLEXIBLE START</small><br><button id="better">' +
+          clock(l.t) +
+          ' · ' +
+          esc(l.r.name) +
+          ' →</button><br>' +
+          l.n +
+          ' ' +
+          text +
+          ' min in one seat'
+        : '<small>AWS CEDAR</small><br>' +
+          (m ? 'Both stops allowed.' : 'Seat rules checked.') +
+          '<br>Routes unverified.') +
+      '</div>',
+  )
+  if (l) $('better').onclick = () => jump(l.t)
 }

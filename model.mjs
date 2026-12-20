@@ -42,7 +42,11 @@ export function sun(date, minute, [lat, lon]) {
     ((Date.UTC(year + 1, 0, 1) - first) / 86400000)
   const eq =
     229.18 *
-    (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g))
+    (0.000075 +
+      0.001868 * cos(g) -
+      0.032077 * sin(g) -
+      0.014615 * cos(2 * g) -
+      0.040849 * sin(2 * g))
   const dec =
     0.006918 -
     0.399912 * cos(g) +
@@ -163,6 +167,17 @@ export const clock = (m) =>
 export const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.d
 export function validate(site) {
   const { buildings, seats } = site
+  if (
+    site.coords !== undefined &&
+    (!Array.isArray(site.coords) ||
+      site.coords.length !== 2 ||
+      !site.coords.every(Number.isFinite) ||
+      site.coords[0] < 6 ||
+      site.coords[0] > 38 ||
+      site.coords[1] < 68 ||
+      site.coords[1] > 98)
+  )
+    throw Error('Use coordinates in India, latitude 6–38 and longitude 68–98.')
   if (
     !Array.isArray(buildings) ||
     !Array.isArray(seats) ||

@@ -89,3 +89,62 @@ test('increasing all heights never creates new minutes of sun', () => {
       })
   }
 })
+import { winterPlan, heat, parseForecast, forecastURL, exampleWeather } from './winter.mjs'
+test('A fixed hour gains 20 minutes even with taller buildings', () => {
+  for (const extra of [0, 2]) {
+    const query = { ...q, start: 795, duration: 60, extra }
+    const p = run(query)
+    for (let g = 1; g <= 25; g++) {
+      const { move, base } = winterPlan(cedar, p, query, g)
+      assert.equal(base, 38)
+      assert.equal(move?.n ?? base, Math.max(38, 60 - g))
+      if (g === 2)
+        assert.deepEqual(
+          [move.a.name, move.t, move.arrive, move.b.name],
+          ['Chai corner', 825, 827, 'Reading lawn'],
+        )
+      if (g >= 22) assert.equal(move, null)
+    }
+  }
+})
+test('Cedar allows partial windows and refuses a restricted stop', () => {
+  const s = structuredClone(sample)
+  s.seats[3].close = 825
+  s.seats[1].open = 827
+  const query = { ...q, start: 795, duration: 60 }
+  const get = () => winterPlan(cedar, plan(cedar, s, query), query, 2)
+  assert.equal(get().move.n, 58)
+  s.seats[1].member = true
+  assert.ok((get().move?.n ?? 0) < 58)
+})
+test('Simulated fog delays the break and preserves geometry', () => {
+  const p = run(),
+    w = winterPlan(cedar, p, q, 2, exampleWeather())
+  assert.equal(w.base, 15)
+  assert.equal(w.move, null)
+  assert.equal(w.later.t, 660)
+  assert.equal(p.best.minutes, 18)
+  assert.equal(winterPlan(cedar, p, q, 0).move, null)
+})
+test('Incomplete forecasts fail closed and cloud cutoff is explicit', () => {
+  const hourly = { time: Array.from({ length: 24 }, (_, i) => q.date + 'T' + clock(i * 60)) }
+  const url = new URL(forecastURL(q.coords, q.date))
+  for (const k of url.searchParams.get('hourly').split(',')) hourly[k] = Array(24).fill(0)
+  hourly.visibility.fill(2000)
+  hourly.cloud_cover[1] = 65
+  hourly.weather_code[2] = 45
+  assert.deepEqual(
+    parseForecast({ hourly }, q.date)
+      .slice(0, 3)
+      .map((w) => w.reason),
+    ['Favourable', 'Cloudy', 'Fog'],
+  )
+  hourly.visibility[2] = null
+  assert.throws(() => parseForecast({ hourly }, q.date))
+})
+test('Campus coordinate validation and heat grid', () => {
+  assert.throws(() => validate({ ...sample, coords: [null, 78] }))
+  assert.deepEqual(validate({ ...sample, coords: [26, 82] }).coords, [26, 82])
+  assert.equal(heat(sample, q).match(/<path/g).length, 4)
+})
+import { clock } from './model.mjs'

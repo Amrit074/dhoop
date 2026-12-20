@@ -4,6 +4,20 @@
 
 ![Dhoop's exported comparison of five seats on a fictional New Delhi campus](example.png)
 
+[Open the planner](https://amrit074.github.io/dhoop/) · [Download for offline use](https://github.com/Amrit074/dhoop/releases/tag/v1.1.0)
+
+## A fixed break between classes
+
+Choose **Try the 13:15 break**. On 20 December in the fictional Delhi example, a visitor needing step-free seats can get 38 clear-sky minutes in a single spot. Chai corner until 13:45, a two-minute transfer and Reading lawn from 13:47 until 14:15 yield **58 minutes**. Set move time to 22 minutes and the planner recommends staying. Seat accessibility does not establish a usable route. Enter your own transfer estimate and check paths on site.
+
+The planner uses cumulative minute counts and compares ordered pairs at each possible split with at least ten minutes per stop. It checks each stop with Cedar for its exact interval. A tie favours staying, then a split near mid-break and a shorter straight-line separation. Flexible starts compare single seats every five minutes through closing. The Sun map samples clear-sky exposure at 4 m cell centres, including places without seats. It does not grant access.
+
+## Weather and comfort
+
+**Check forecast** sends coordinates and date to [Open-Meteo](https://open-meteo.com/) on request. The non-commercial demo uses hourly temperature, apparent temperature, wind, visibility, cloud and weather codes in IST. Weather data by Open-Meteo under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dhoop filters clear-sky minutes using their hour. Cloud cover of 65% or higher, visibility below 1 km, fog codes 45/48 or codes 51 and above exclude the hour. These are illustrative thresholds. The result is neither a probability nor a measured count. Area wind and feels-like temperature cannot resolve individual benches. Forecasts are snapshots. Refresh them before leaving. Errors leave the clear-sky planner available. The lower comparison, calendar and share card always show geometry only.
+
+**Try sample fog** uses a fictional change at 11:00. For a 10:30–11:15 step-free visitor break it leaves 15 favourable minutes at Chai corner. Moving to 11:00 gives 45. Clear weather returns to geometry alone.
+
 ## Run locally
 
 Use Node.js 22 and npm. From the repository root, run
@@ -16,7 +30,7 @@ npm run build
 
 Open **dist/index.html** in a current browser with WebAssembly enabled. The build includes Cedar, fonts and notices in one HTML file. You can copy the file to another device and disconnect from the network. For an HTTP preview, use `npm start` and visit [127.0.0.1 on port 4178](http://127.0.0.1:4178). The root HTML is a template that needs the build step.
 
-## Replay the demo
+## Replay the morning example
 
 1. Leave the sample set to New Delhi, 20 December 2026, 10:30 IST and 45 minutes. Hostel garden and Library steps both get 45 sunny minutes. The garden wins on uninterrupted sun after the break.
 2. Choose **Visitor** and **Step-free only**. The garden is restricted, Library steps requires stairs, and East court opens at noon. Click **AWS Cedar** in the footer to inspect the engine's actual decisions. The science block shades Chai corner for 27 of 45 minutes.
@@ -27,7 +41,7 @@ These numbers are computed from a fictional layout. They are not observations fr
 
 ## Map a real space
 
-Start with **Clear map**. Draw a north-up 120 m × 76 m area. Each grid interval is 10 m. Tap to place a building's northwest corner, then supply its eastward width, southward depth and vertical height in whole metres. Add up to 20 buildings and 12 seats. Enter hours in IST and check access with the site operator. A seat is one ground point. Export a JSON file to keep the map before closing the tab. Import it on another device and select the city and date there. Coordinates, building names and access rules are in that file, so check what it contains before sharing.
+Start with **Clear map**, then select **Campus coordinates** to enter latitude and longitude in India. These override the city and are included in exported files. Draw a north-up 120 m × 76 m area. Each grid interval is 10 m. Tap to place a building's northwest corner, then supply its eastward width, southward depth and vertical height in whole metres. Add up to 20 buildings and 12 seats. Enter hours in IST and check access with the site operator. A seat is one ground point. Export a JSON file to keep the map before closing the tab. Import it on another device and select the city and date there. Coordinates, building names and access rules are in that file, so check what it contains before sharing.
 
 ## How it works
 
@@ -38,7 +52,7 @@ Start with **Clear map**. Draw a north-up 120 m × 76 m area. Each grid interval
 
 ## Limits
 
-The 13 city presets set approximate solar coordinates. The example buildings stay the same when the city changes. The model assumes level ground, rectangular buildings and clear skies. It omits terrain, vegetation, clouds and fog. Sample landscaping is illustrative. A two-metre height increase is a sensitivity check, not a confidence interval. Cedar uses self-declared attributes to evaluate planning constraints. Dhoop does not verify identity, occupancy or the route to a seat. Validate access and measurements on site before relying on the estimates.
+The 13 city presets set approximate solar coordinates. The example buildings stay the same when the city changes. The clear-sky model assumes level ground, rectangular buildings and clear skies. It omits terrain, vegetation, clouds and fog. Sample landscaping is illustrative. A two-metre height increase is a sensitivity check, not a confidence interval. Cedar uses self-declared attributes to evaluate planning constraints. Dhoop does not verify identity, occupancy or the route to a seat. Validate access and measurements on site before relying on the estimates.
 
 ## Credits and disclosure
 

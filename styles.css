@@ -629,3 +629,97 @@ dialog.report {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+#winter {
+  margin-top: 18px;
+}
+.wintertools {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#demo {
+  background: #ffca63;
+  border-color: #edbd5a;
+}
+#wx,
+#key {
+  padding: 10px 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#key {
+  padding: 12px 18px;
+}
+#wx a {
+  color: inherit;
+}
+#journey {
+  background: #193d33;
+  color: #fff9e9;
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 24px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#journey small {
+  color: #f8dfaa;
+  font-weight: 600;
+}
+#journey h3 {
+  font:
+    530 27px Headline,
+    Georgia;
+  margin: 4px 0;
+}
+#journey button {
+  color: #ffcf69;
+  font-size: 20px;
+  margin: 6px 0;
+  text-align: left;
+}
+#journey button:focus-visible {
+  outline-color: white;
+}
+.minutes {
+  display: flex;
+  gap: 1px;
+  margin: 10px 0 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.minutes i {
+  flex: 1;
+  height: 12px;
+  background: #ffbf42;
+}
+.minutes .moving {
+  background: repeating-linear-gradient(45deg, #fcfadf 0 2px, #ac451f 2px 4px);
+}
+.minutes .cloud {
+  background: #78c8ef;
+}
+.minutes .shade {
+  background: #99a89f;
+}
+@media (max-width: 650px) {
+  #journey {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 16px;
+  }
+  .wintertools {
+    gap: 8px;
+  }
+  .wintertools button {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .minutes {
+    gap: 0;
+  }
+}
